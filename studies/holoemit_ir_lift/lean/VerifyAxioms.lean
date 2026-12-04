@@ -1,0 +1,123 @@
+/-
+  VerifyAxioms.lean
+  Exhaustive #print axioms audit over all 107 public theorems in HoloEmitLift.
+-/
+
+import HoloEmitLift
+
+-- HoloEmitLift/Int32Semantics.lean (34)
+#print axioms HoloEmitLift.shiftAmt32_le_32
+#print axioms HoloEmitLift.shiftAmt32_eq_min
+#print axioms HoloEmitLift.shiftAmt32_eq_self_of_lt
+#print axioms HoloEmitLift.shiftAmt32_clamp_ge_32
+#print axioms HoloEmitLift.shlB32_clamp_ge_32
+#print axioms HoloEmitLift.shrU32_clamp_ge_32
+#print axioms HoloEmitLift.toS32_bounds
+#print axioms HoloEmitLift.shrS32_clamp_ge_32
+#print axioms HoloEmitLift.ofS32_toNat
+#print axioms HoloEmitLift.ofS32_toS32
+#print axioms HoloEmitLift.toS32_ofS32_exact
+#print axioms HoloEmitLift.ofS32_emod
+#print axioms HoloEmitLift.toS32_mod_eq_toNat
+#print axioms HoloEmitLift.addS32_eq_u32_add
+#print axioms HoloEmitLift.subS32_eq_u32_sub
+#print axioms HoloEmitLift.mulLoS32_eq_u32_mul
+#print axioms HoloEmitLift.shlB32_eq_ofS32_mul
+#print axioms HoloEmitLift.toS32_addS32_exact
+#print axioms HoloEmitLift.toS32_subS32_exact
+#print axioms HoloEmitLift.toS32_mulLoS32_exact
+#print axioms HoloEmitLift.toS32_shrS32_exact
+#print axioms HoloEmitLift.toS32_shlB32_exact
+#print axioms HoloEmitLift.toS32_minS32_exact
+#print axioms HoloEmitLift.toS32_maxS32_exact
+#print axioms HoloEmitLift.toS32_clampS32_exact
+#print axioms HoloEmitLift.clampInt_bounds
+#print axioms HoloEmitLift.toS32_clampS32_bounds
+#print axioms HoloEmitLift.quantScaleShiftHW_exact
+#print axioms HoloEmitLift.s32_add_overflow_wrap_witness
+#print axioms HoloEmitLift.bf16_scale256_cliff_exact_in_s32
+#print axioms HoloEmitLift.int8_dot_acc_s32_safe
+#print axioms HoloEmitLift.int8_dot_acc_s32_cliff_133145
+#print axioms HoloEmitLift.wmax64_quant_scale_shift_no_overflow
+#print axioms HoloEmitLift.int8_wht8_peak_156_s32_safe
+
+-- HoloEmitLift/Tier1IR.lean (14)
+#print axioms HoloEmitLift.checkValidAlloc_sound
+#print axioms HoloEmitLift.lowerTier1InsnPTX_sound
+#print axioms HoloEmitLift.compileTier1ToPTX_end_to_end_sound
+#print axioms HoloEmitLift.quantScaleShiftAlloc_valid
+#print axioms HoloEmitLift.quantScaleShift_applyAlloc
+#print axioms HoloEmitLift.eval_quantScaleShiftIR_eq_hw
+#print axioms HoloEmitLift.quantScaleShift_PTX_end_to_end_exact
+#print axioms HoloEmitLift.quantScaleShift_PTX_int8_bounds
+#print axioms HoloEmitLift.evalLop3_0x96_eq_xor3
+#print axioms HoloEmitLift.a16FoldedParity_tier1_compat_valid
+#print axioms HoloEmitLift.a16FoldedParity_applyAlloc
+#print axioms HoloEmitLift.a16FoldedParity_PTX_exact
+#print axioms HoloEmitLift.tier1_wrapper_sound_quantScaleShift
+#print axioms HoloEmitLift.tier1_wrapper_sound_a16FoldedParity
+
+-- HoloEmitLift/WHTAlgebra.lean (27)
+#print axioms HoloEmitLift.sumRange_congr
+#print axioms HoloEmitLift.sumRange_add
+#print axioms HoloEmitLift.sumRange_sub
+#print axioms HoloEmitLift.sumRange_mul_left
+#print axioms HoloEmitLift.sumRange_split
+#print axioms HoloEmitLift.two_pow_succ_eq_add
+#print axioms HoloEmitLift.sumRange_two_pow_succ
+#print axioms HoloEmitLift.low_and_two_pow
+#print axioms HoloEmitLift.low_xor_two_pow
+#print axioms HoloEmitLift.high_and_two_pow
+#print axioms HoloEmitLift.high_xor_two_pow
+#print axioms HoloEmitLift.shift_and_low_pow
+#print axioms HoloEmitLift.shift_xor_low_pow
+#print axioms HoloEmitLift.hadMat_eq_bitParitySign
+#print axioms HoloEmitLift.whtMatVec_congr
+#print axioms HoloEmitLift.whtMatVec_add
+#print axioms HoloEmitLift.whtMatVec_sub
+#print axioms HoloEmitLift.whtMatVec_succ_lo
+#print axioms HoloEmitLift.whtMatVec_succ_hi
+#print axioms HoloEmitLift.wht_parseval
+#print axioms HoloEmitLift.wht_involution
+#print axioms HoloEmitLift.runButterflies_shift
+#print axioms HoloEmitLift.runButterflies_congr
+#print axioms HoloEmitLift.runButterflies_eq_whtMatVec
+#print axioms HoloEmitLift.butterflyStage_bound
+#print axioms HoloEmitLift.runButterflies_bound
+#print axioms HoloEmitLift.wht_stage_no_overflow
+
+-- HoloEmitLift/WarpPTX.lean (22)
+#print axioms HoloEmitLift.shflMembermask_partialWarp_invalid
+#print axioms HoloEmitLift.shflMembermask_submask_fullWarp_invalid
+#print axioms HoloEmitLift.shflMembermask_fullWarp_valid
+#print axioms HoloEmitLift.shflMembermaskValid_ctaThreads
+#print axioms HoloEmitLift.unguarded_H4_H8_H16_memFault
+#print axioms HoloEmitLift.compileWHT_PTX_scratch_disjoint
+#print axioms HoloEmitLift.intraWarp_shfl_eq_xor
+#print axioms HoloEmitLift.shfl_cannot_cross_warp
+#print axioms HoloEmitLift.barSync0_necessary_for_U64
+#print axioms HoloEmitLift.whtStagePTX_sound
+#print axioms HoloEmitLift.compileWHTStages_sound
+#print axioms HoloEmitLift.compileWHT_to_PTX_end_to_end_sound
+#print axioms HoloEmitLift.execWHTKernel_guarded_sound
+#print axioms HoloEmitLift.compileWHT_to_PTX_involution_sound
+#print axioms HoloEmitLift.compileWHT_H2_PTX_sound
+#print axioms HoloEmitLift.compileWHT_H4_PTX_sound
+#print axioms HoloEmitLift.compileWHT_H8_PTX_sound
+#print axioms HoloEmitLift.compileWHT_H16_PTX_sound
+#print axioms HoloEmitLift.compileWHT_H32_PTX_sound
+#print axioms HoloEmitLift.compileWHT_U64_PTX_sound
+#print axioms HoloEmitLift.u64_two_warp_decomposition
+#print axioms HoloEmitLift.wht_int8_int16_overflow_free_bounds
+
+-- HoloEmitLift/EmitPTX.lean (10)
+#print axioms HoloEmitLift.parseTier1PTXToks_roundtrip
+#print axioms HoloEmitLift.parseWarpPTXToks_roundtrip
+#print axioms HoloEmitLift.compileWHT_H2_len
+#print axioms HoloEmitLift.compileWHT_H4_len
+#print axioms HoloEmitLift.compileWHT_H8_len
+#print axioms HoloEmitLift.compileWHT_H16_len
+#print axioms HoloEmitLift.compileWHT_H32_len
+#print axioms HoloEmitLift.compileWHT_U64_len
+#print axioms HoloEmitLift.compileWHT_le5_zero_smem
+#print axioms HoloEmitLift.compileWHT_U64_uses_smem_and_bar

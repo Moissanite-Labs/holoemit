@@ -1,0 +1,10 @@
+name = "HoloEmitLift"
+version = "0.1.0"
+defaultTargets = ["HoloEmitLift", "holoemit-lift-dump"]
+
+[[lean_lib]]
+name = "HoloEmitLift"
+
+[[lean_exe]]
+name = "holoemit-lift-dump"
+root = "HoloEmitLiftDump"

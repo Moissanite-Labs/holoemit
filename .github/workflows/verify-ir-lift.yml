@@ -1,0 +1,94 @@
+name: IR-Lift Formal & PTX Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ir-lift-python-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run 3-mode isolated unit tests, negative controls, and static oracle parity
+        env:
+          CUDA_VISIBLE_DEVICES: ""
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+          cd studies/holoemit_ir_lift
+          python3 -I -B test_holoemit_lift.py
+          python3 -I -O -B test_holoemit_lift.py
+          python3 -I -B -W error test_holoemit_lift.py
+          python3 -I -B oracle.py --test > /tmp/ir_lift_nc1.json
+          python3 -I -O -B oracle.py --test > /tmp/ir_lift_nc2.json
+          python3 -I -B -W error oracle.py --test > /tmp/ir_lift_nc3.json
+          cmp -s /tmp/ir_lift_nc1.json /tmp/ir_lift_nc2.json
+          cmp -s /tmp/ir_lift_nc1.json /tmp/ir_lift_nc3.json
+          python3 -I -B oracle.py > /tmp/ir_lift_s1.json
+          python3 -I -O -B oracle.py > /tmp/ir_lift_s2.json
+          python3 -I -B -W error oracle.py > /tmp/ir_lift_s3.json
+          cmp -s /tmp/ir_lift_s1.json /tmp/ir_lift_s2.json
+          cmp -s /tmp/ir_lift_s1.json /tmp/ir_lift_s3.json
+          sha256sum -c SHA256SUMS
+
+  ir-lift-lean436-formal-kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cache Lean 4.36.0 toolchain
+        id: cache-lean4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ runner.tool_cache }}/lean-4.36.0
+          key: lean4-v4.36.0-${{ runner.os }}-${{ runner.arch }}-2b7ab1ed
+      - name: Install Lean 4.36.0 from SHA-256-verified official release
+        if: steps.cache-lean4.outputs.cache-hit != 'true'
+        env:
+          LEAN_TARBALL_URL: "https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst"
+          LEAN_TARBALL_SHA256: "2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb"
+          LEAN_DIR: ${{ runner.tool_cache }}/lean-4.36.0
+          TMP_ARCHIVE: ${{ runner.temp }}/lean-4.36.0-linux.tar.zst
+        run: |
+          set -euo pipefail
+          [ "$(uname -m)" = "x86_64" ]
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 3 --retry-delay 5 \
+            -o "$TMP_ARCHIVE" "$LEAN_TARBALL_URL"
+          printf '%s  %s\n' "$LEAN_TARBALL_SHA256" "$TMP_ARCHIVE" | sha256sum -c -
+          mkdir -p "$LEAN_DIR"
+          tar --zstd -xf "$TMP_ARCHIVE" --strip-components=1 -C "$LEAN_DIR"
+          rm -f "$TMP_ARCHIVE"
+      - name: Add Lean 4.36.0 to PATH and verify version
+        env:
+          LEAN_DIR: ${{ runner.tool_cache }}/lean-4.36.0
+        run: |
+          set -euo pipefail
+          echo "$LEAN_DIR/bin" >> "$GITHUB_PATH"
+          "$LEAN_DIR/bin/lean" --version
+          "$LEAN_DIR/bin/lean" --version | grep -Fq "version 4.36.0"
+      - name: Isolated cold lake build, leanchecker --fresh, VerifyAxioms (107/107), and 8/8 PTX byte parity
+        env:
+          CUDA_VISIBLE_DEVICES: ""
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+          cd studies/holoemit_ir_lift
+          python3 -I -B oracle.py --live-lean > /tmp/ir_lift_live_lean.json
+          python3 -I -B -c "import json, pathlib, sys; d = json.loads(pathlib.Path('/tmp/ir_lift_live_lean.json').read_text(encoding='utf-8'))['payload']; ok = (d['live_lean_verified'] is True and d['static_pass'] is True and d['gates']['GATE5_LEAN_LIVE_ZERO_CHOICE'] is True and d['lean_live']['leanchecker_fresh_rc'] == 0 and d['lean_live']['forbidden_axiom_count'] == 0 and d['lean_live']['emitter_ptx_parity_count'] == 8); sys.exit(0 if ok else 1)"
