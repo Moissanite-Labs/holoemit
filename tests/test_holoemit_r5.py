@@ -221,7 +221,7 @@ class TestHoloEmitVerify(unittest.TestCase):
 
         full = vmod.run_verification(REPO_ROOT)
         self.assertEqual(full["artifact"], "HoloEmit")
-        self.assertEqual(full["lean_static"]["lean_files"], 8)
+        self.assertEqual(full["lean_static"]["lean_files"], 18)
         self.assertEqual(full["lean_static"]["public_theorems_audited"], 24)
         self.assertEqual(len(full["payload_sha256"]), 64)
 

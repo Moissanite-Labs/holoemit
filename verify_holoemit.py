@@ -337,7 +337,16 @@ def verify_lean_sources_static(repo_dir: Path) -> dict[str, Any]:
     require(manifest.get("packages") == [], "NON_EMPTY_PACKAGES", "External Lean packages forbidden")
 
     lean_files = sorted(lean_dir.rglob("*.lean"))
-    require(len(lean_files) == 8, "LEAN_FILE_COUNT_FAIL", f"Expected 8 .lean files, found {len(lean_files)}")
+    expected = {
+        "AxiomAudit", "HoloEmit", "HoloEmitDump", "E8Dump",
+        "HoloEmit/IR", "HoloEmit/RegAlloc", "HoloEmit/Proofs",
+        "HoloEmit/EmitPTX", "HoloEmit/EmitAVX512", "HoloEmit/E8",
+        *(f"HoloEmit/E8/{name}" for name in (
+            "Arithmetic", "Lattice", "Schedule", "Block", "Bounds", "Wire", "Cell", "Emit"
+        )),
+    }
+    actual = {p.relative_to(lean_dir).with_suffix("").as_posix() for p in lean_files}
+    require(actual == expected, "LEAN_FILE_COUNT_FAIL", f"Unexpected source set: {sorted(actual ^ expected)}")
 
     total_loc = 0
     for lf in lean_files:
@@ -349,7 +358,7 @@ def verify_lean_sources_static(repo_dir: Path) -> dict[str, Any]:
         for m_imp in re.finditer(r"(?:^|\n)[ \t]*import[ \t]+([A-Za-z0-9_.]+)", cleaned):
             mod = m_imp.group(1)
             require(
-                mod == "HoloEmit" or mod.startswith("HoloEmit."),
+                mod in ("Init", "HoloEmit") or mod.startswith("HoloEmit."),
                 "FORBIDDEN_IMPORT",
                 f"{lf.name} imports non-HoloEmit module {mod}",
             )

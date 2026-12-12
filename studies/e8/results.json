@@ -1,0 +1,21 @@
+{
+  "asan_ubsan": "clean",
+  "c_sha256": "f5fce12881124f6cd5d86bfcec54b35c84eaf92920c2ae99dac20042f22164b1",
+  "cases_per_width": 10240,
+  "cell_codes": 256,
+  "cpu_ptx_mismatches": 0,
+  "input_sha256": "b187de03d96e024c577ad549c6fee2afbd4b3caefab12ad0cd48bd2073605bb3",
+  "integer_mismatches": 0,
+  "mutants_rejected": {
+    "compiled": 36,
+    "framing": 4,
+    "overflow": 4,
+    "parity": 64,
+    "ptx_semantics": 10,
+    "ptx_structure": 19
+  },
+  "mutants_total": 137,
+  "oracle_sha256": "d602866e1c4c3cfdf3f7d20b37be1ba0b816a8a1e506bce3891451d9a497929b",
+  "ptx_sha256": "01a2a17405adabae098cdaf9e8b24405fa8ba665011912c2a1e31fa71d7d5744",
+  "stack_or_spill_bytes": 0
+}

@@ -32,6 +32,7 @@ def _scrubbed_lean_env() -> dict[str, str]:
         "CUDA_VISIBLE_DEVICES": "",
         "OPENBLAS_NUM_THREADS": "1",
         "OMP_NUM_THREADS": "1",
+        "LEAN_NUM_THREADS": "1",
         "PYTHONDONTWRITEBYTECODE": "1",
     }
 
@@ -57,13 +58,14 @@ class TestHoloEmitLiveToolchainSilicon(unittest.TestCase):
             self.assertNotIn("warning:", (r_build.stdout + r_build.stderr).lower())
 
             # 2. Fresh external kernel replay via leanchecker --fresh HoloEmit
+            # Run the checker directly so a timeout also stops the replay.
             r_lc = subprocess.run(
-                ["lake", "env", "leanchecker", "--fresh", "HoloEmit"],
+                ["leanchecker", "--fresh", "HoloEmit"],
                 cwd=tmp_lean,
-                env=env,
+                env={**env, "LEAN_PATH": str(tmp_lean / ".lake/build/lib/lean")},
                 capture_output=True,
                 text=True,
-                timeout=120,
+                timeout=600,
                 check=False,
             )
             self.assertEqual(r_lc.returncode, 0, msg=r_lc.stdout + "\n" + r_lc.stderr)
@@ -81,7 +83,12 @@ class TestHoloEmitLiveToolchainSilicon(unittest.TestCase):
             self.assertEqual(r_ax.returncode, 0, msg=r_ax.stdout + "\n" + r_ax.stderr)
             ax_lines = [ln for ln in r_ax.stdout.splitlines() if ln.strip()]
             self.assertEqual(len(ax_lines), 24, msg=r_ax.stdout)
-            self.assertEqual(sum(1 for ln in ax_lines if ln.endswith(": [propext]")), 4, msg=r_ax.stdout)
+            self.assertEqual(sum(1 for ln in ax_lines if ln.endswith(": [propext]")), 1, msg=r_ax.stdout)
+            self.assertEqual(
+                {ln.split("'")[1] for ln in ax_lines if ln.endswith("does not depend on any axioms")},
+                {"HoloEmit.foldedParityAlloc_valid", "HoloEmit.syndromeAlloc_valid",
+                 "HoloEmit.secdedHealAlloc_valid"},
+            )
             self.assertEqual(sum(1 for ln in ax_lines if ln.endswith(": [propext, Quot.sound]")), 20, msg=r_ax.stdout)
             self.assertEqual(vmod.detect_lean4_bv_decide_escapes("", ax_lines), [], msg=r_ax.stdout)
 

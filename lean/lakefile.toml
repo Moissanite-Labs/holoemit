@@ -1,6 +1,6 @@
 name = "HoloEmit"
 version = "0.1.0"
-defaultTargets = ["HoloEmit", "holoemit-dump"]
+defaultTargets = ["HoloEmit", "holoemit-dump", "e8-dump"]
 
 [[lean_lib]]
 name = "HoloEmit"
@@ -8,3 +8,7 @@ name = "HoloEmit"
 [[lean_exe]]
 name = "holoemit-dump"
 root = "HoloEmitDump"
+
+[[lean_exe]]
+name = "e8-dump"
+root = "E8Dump"

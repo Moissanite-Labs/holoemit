@@ -1073,20 +1073,20 @@ theorem a16Syndrome_xor_linear (x y : UInt32) :
       pack5_or_eq_xor _ _ _ _ _ (and1_zero_or_one _) (and1_zero_or_one _) (and1_zero_or_one _) (and1_zero_or_one _) (and1_zero_or_one _),
       pack5_or_eq_xor _ _ _ _ _ (and1_zero_or_one _) (and1_zero_or_one _) (and1_zero_or_one _) (and1_zero_or_one _) (and1_zero_or_one _)]
   simp only [u32_xor_and_distrib, popc32_parity_xor, shl_xor_distrib]
-  apply UInt32.eq_of_toBitVec_eq
-  apply BitVec.eq_of_getLsbD_eq
-  intro i _
-  simp only [UInt32.toBitVec_xor, BitVec.getLsbD_xor]
-  cases (popc32 (x &&& 0xFFFF) &&& 1).toBitVec.getLsbD i <;>
-  cases (popc32 (y &&& 0xFFFF) &&& 1).toBitVec.getLsbD i <;>
-  cases ((popc32 (x &&& 0xAAAA) &&& 1) <<< 1).toBitVec.getLsbD i <;>
-  cases ((popc32 (y &&& 0xAAAA) &&& 1) <<< 1).toBitVec.getLsbD i <;>
-  cases ((popc32 (x &&& 0xCCCC) &&& 1) <<< 2).toBitVec.getLsbD i <;>
-  cases ((popc32 (y &&& 0xCCCC) &&& 1) <<< 2).toBitVec.getLsbD i <;>
-  cases ((popc32 (x &&& 0xF0F0) &&& 1) <<< 3).toBitVec.getLsbD i <;>
-  cases ((popc32 (y &&& 0xF0F0) &&& 1) <<< 3).toBitVec.getLsbD i <;>
-  cases ((popc32 (x &&& 0xFF00) &&& 1) <<< 4).toBitVec.getLsbD i <;>
-  cases ((popc32 (y &&& 0xFF00) &&& 1) <<< 4).toBitVec.getLsbD i <;> rfl
+  -- Regroup each pair once instead of splitting on all ten bits at once.
+  have swap (a b c d : UInt32) :
+      (a ^^^ b) ^^^ (c ^^^ d) = (a ^^^ c) ^^^ (b ^^^ d) := by
+    apply UInt32.eq_of_toBitVec_eq
+    apply BitVec.eq_of_getLsbD_eq
+    intro i _
+    simp only [UInt32.toBitVec_xor, BitVec.getLsbD_xor]
+    cases a.toBitVec.getLsbD i <;> cases b.toBitVec.getLsbD i <;>
+      cases c.toBitVec.getLsbD i <;> cases d.toBitVec.getLsbD i <;> rfl
+  have pack (a b c d e f g h i j : UInt32) :
+      (a ^^^ b) ^^^ (c ^^^ d) ^^^ (e ^^^ f) ^^^ (g ^^^ h) ^^^ (i ^^^ j) =
+      (a ^^^ c ^^^ e ^^^ g ^^^ i) ^^^ (b ^^^ d ^^^ f ^^^ h ^^^ j) := by
+    rw [swap a b c d, swap _ _ e f, swap _ _ g h, swap _ _ i j]
+  exact pack _ _ _ _ _ _ _ _ _ _
 
 private theorem encodeA16_syndrome_zero (msg : UInt32) :
     a16SyndromeSpec (encodeA16 msg) = 0 ∧ (encodeA16 msg &&& 0xFFFF) = encodeA16 msg := by
@@ -1135,7 +1135,16 @@ private theorem double_bit_syndrome_exact :
       u32Eq (a16SyndromeSpec err) 0 = false ∧
       (a16SyndromeSpec err &&& 1) = 0 ∧
       (err &&& 0xFFFF) = err := by
-  decide
+  -- Reuse the single-bit results. Only the small index check is exhaustive.
+  have pairs : ∀ i j : Fin 16, i ≠ j →
+      let s : UInt32 := ((i.val.toUInt32 <<< 1) ||| (1 : UInt32)) ^^^ ((j.val.toUInt32 <<< 1) ||| (1 : UInt32))
+      u32Eq s 0 = false ∧ (s &&& 1) = 0 := by decide
+  intro i j h err
+  have a := single_bit_syndrome_exact i
+  have b := single_bit_syndrome_exact j
+  dsimp only [err]
+  rw [a16Syndrome_xor_linear, a.1, b.1, u32_xor_and_distrib _ _ 0xFFFF, a.2, b.2]
+  exact ⟨(pairs i j h).1, (pairs i j h).2, rfl⟩
 
 /-- Direct evaluation formula of `a16SecdedHealIR` in terms of `a16SyndromeSpec`. -/
 theorem eval_a16SecdedHealIR_spec (w : UInt32) :

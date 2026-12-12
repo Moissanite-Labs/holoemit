@@ -8,6 +8,13 @@ Every definition and theorem in `HoloEmit` reduces strictly inside Lean's logica
 
 ---
 
+## Packed lattice kernels
+
+The [E8 and 600-cell pass](studies/e8/README.md) adds the `e8-dump` executable.
+It emits zero-LUT SQ4_E8Y and SQ2_E8Y integer kernels for AVX-512 and
+`sm_86`, plus a one-byte 600-cell+8 decoder in C11. The pass has a
+separate [theorem inventory](studies/e8/ground0.json) and replay suite.
+
 ## Architecture & Trust Boundary
 
 1. **Zero-Spill Register Allocator Translation Validation (`HoloEmit/RegAlloc.lean`):**
@@ -44,9 +51,9 @@ Every definition and theorem in `HoloEmit` reduces strictly inside Lean's logica
 | 11 | `ptx_r31_scratch_clobber_rejected` | `[propext, Quot.sound]` | Rejects `v0 -> %r31` at `maxRegs=32/31` & `allocateZeroSpill 32`; proves `64` vs `16` clobber |
 | 12 | `lowerInsnAVX512_lane_sound` | `[propext, Quot.sound]` | Per-lane soundness of `Insn PReg -> List AVX512Insn` across `Fin 16` |
 | 13 | `compileToAVX512_end_to_end_sound` | `[propext, Quot.sound]` | End-to-end `HoloProg VReg -> RegAlloc -> 16-lane AVX-512` SIMD soundness |
-| 14 | `foldedParityAlloc_valid` | `[propext]` | Kernel-checked zero-spill certificate (`maxRegs=8`) for `a16FoldedParityIR` |
-| 15 | `syndromeAlloc_valid` | `[propext]` | Kernel-checked zero-spill certificate (`maxRegs=8`) for `a16SyndromeIR` |
-| 16 | `secdedHealAlloc_valid` | `[propext]` | Kernel-checked zero-spill certificate (`maxRegs=12`) for `a16SecdedHealIR` |
+| 14 | `foldedParityAlloc_valid` | `[]` | Kernel-checked zero-spill certificate (`maxRegs=8`) for `a16FoldedParityIR` |
+| 15 | `syndromeAlloc_valid` | `[]` | Kernel-checked zero-spill certificate (`maxRegs=8`) for `a16SyndromeIR` |
+| 16 | `secdedHealAlloc_valid` | `[]` | Kernel-checked zero-spill certificate (`maxRegs=12`) for `a16SecdedHealIR` |
 | 17 | `a16FoldedParity_compiled_sound` | `[propext, Quot.sound]` | Compiled PTX & 16-lane AVX-512 match `((w>>1)^(w>>2)^(w>>3)) & 1` via `0x96` LUT |
 | 18 | `popc32_parity_xor` | `[propext, Quot.sound]` | `(popc32 (x ^^^ y) &&& 1) = (popc32 x &&& 1) ^^^ (popc32 y &&& 1)` |
 | 19 | `a16Syndrome_xor_linear` | `[propext, Quot.sound]` | `a16SyndromeSpec (x ^^^ y) = a16SyndromeSpec x ^^^ a16SyndromeSpec y` |
