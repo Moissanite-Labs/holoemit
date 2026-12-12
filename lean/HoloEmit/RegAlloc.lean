@@ -61,6 +61,8 @@ def liveBeforeInsns : List (Insn VReg) → List VReg → List VReg
   | [], liveEnd => liveEnd
   | i :: is, liveEnd => liveBeforeInsn i (liveBeforeInsns is liveEnd)
 
+-- Keep failure patterns disjoint. Overlapping multi-way defaults cause Lean
+-- to pull propositional extensionality into the executable certificate.
 /-- Translate a single `Insn VReg` into `Insn PReg` if all registers are mapped in `m`. -/
 def applyAllocInsn (m : AllocMap) (insn : Insn VReg) : Option (Insn PReg) :=
   match insn with
@@ -71,68 +73,92 @@ def applyAllocInsn (m : AllocMap) (insn : Insn VReg) : Option (Insn PReg) :=
   | .mov dst src =>
     match m.lookup dst, m.lookup src with
     | some d, some s => some (.mov d s)
-    | _, _ => none
+    | none, _ => none
+    | some _, none => none
   | .and32 dst l r =>
     match m.lookup dst, m.lookup l, m.lookup r with
     | some d, some pl, some pr => some (.and32 d pl pr)
-    | _, _, _ => none
+    | none, _, _ => none
+    | some _, none, _ => none
+    | some _, some _, none => none
   | .or32 dst l r =>
     match m.lookup dst, m.lookup l, m.lookup r with
     | some d, some pl, some pr => some (.or32 d pl pr)
-    | _, _, _ => none
+    | none, _, _ => none
+    | some _, none, _ => none
+    | some _, some _, none => none
   | .xor32 dst l r =>
     match m.lookup dst, m.lookup l, m.lookup r with
     | some d, some pl, some pr => some (.xor32 d pl pr)
-    | _, _, _ => none
+    | none, _, _ => none
+    | some _, none, _ => none
+    | some _, some _, none => none
   | .shlImm dst s sh =>
     match m.lookup dst, m.lookup s with
     | some d, some ps => some (.shlImm d ps sh)
-    | _, _ => none
+    | none, _ => none
+    | some _, none => none
   | .shrImm dst s sh =>
     match m.lookup dst, m.lookup s with
     | some d, some ps => some (.shrImm d ps sh)
-    | _, _ => none
+    | none, _ => none
+    | some _, none => none
   | .shlReg dst l r =>
     match m.lookup dst, m.lookup l, m.lookup r with
     | some d, some pl, some pr => some (.shlReg d pl pr)
-    | _, _, _ => none
+    | none, _, _ => none
+    | some _, none, _ => none
+    | some _, some _, none => none
   | .lop3 imm8 dst a b c =>
     match m.lookup dst, m.lookup a, m.lookup b, m.lookup c with
     | some d, some pa, some pb, some pc => some (.lop3 imm8 d pa pb pc)
-    | _, _, _, _ => none
+    | none, _, _, _ => none
+    | some _, none, _, _ => none
+    | some _, some _, none, _ => none
+    | some _, some _, some _, none => none
   | .popc dst s =>
     match m.lookup dst, m.lookup s with
     | some d, some ps => some (.popc d ps)
-    | _, _ => none
+    | none, _ => none
+    | some _, none => none
   | .cmpEq dst l r =>
     match m.lookup dst, m.lookup l, m.lookup r with
     | some d, some pl, some pr => some (.cmpEq d pl pr)
-    | _, _, _ => none
+    | none, _, _ => none
+    | some _, none, _ => none
+    | some _, some _, none => none
   | .selp dst c t f =>
     match m.lookup dst, m.lookup c, m.lookup t, m.lookup f with
     | some d, some pc, some pt, some pf => some (.selp d pc pt pf)
-    | _, _, _, _ => none
+    | none, _, _, _ => none
+    | some _, none, _, _ => none
+    | some _, some _, none, _ => none
+    | some _, some _, some _, none => none
 
 def applyAllocInsns (m : AllocMap) : List (Insn VReg) → Option (List (Insn PReg))
   | [] => some []
   | i :: is =>
     match applyAllocInsn m i, applyAllocInsns m is with
     | some pi, some pis => some (pi :: pis)
-    | _, _ => none
+    | none, _ => none
+    | some _, none => none
 
 def applyAllocParams (m : AllocMap) : List VReg → Option (List PReg)
   | [] => some []
   | p :: ps =>
     match m.lookup p, applyAllocParams m ps with
     | some pp, some pps => some (pp :: pps)
-    | _, _ => none
+    | none, _ => none
+    | some _, none => none
 
 /-- Translate an entire `HoloProg VReg` into `HoloProg PReg` via `m`. -/
 def applyAlloc (prog : HoloProg VReg) (m : AllocMap) : Option (HoloProg PReg) :=
   match applyAllocParams m prog.params, applyAllocInsns m prog.body, m.lookup prog.retReg with
   | some pParams, some pBody, some pRet =>
     some { params := pParams, body := pBody, retReg := pRet }
-  | _, _, _ => none
+  | none, _, _ => none
+  | some _, none, _ => none
+  | some _, some _, none => none
 
 /-- Check that every `v ∈ vs` has `m.lookup v = some pv` with `pv ≠ pd` whenever `v ≠ d`. -/
 def checkNonInterfere (m : AllocMap) (d : VReg) (pd : PReg) : List VReg → Bool
@@ -156,7 +182,8 @@ def checkBodyStepsFast (m : AllocMap) : List (Insn VReg) → List VReg → Bool 
     let headOk : Bool :=
       match applyAllocInsn m i, m.lookup i.defReg with
       | some _, some pd => checkNonInterfere m i.defReg pd liveAfter
-      | _, _ => false
+      | none, _ => false
+      | some _, none => false
     (headOk && resTail.1, liveBeforeInsn i liveAfter)
 
 /-- Check that every live register at program entry that is NOT overwritten by later params
